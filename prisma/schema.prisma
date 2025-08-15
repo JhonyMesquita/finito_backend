@@ -1,0 +1,103 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  active       Boolean   @default(true)
+  lastLogin    DateTime? @map("last_login")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  // Relations
+  tokens      Token[]
+  purchases   Purchase[]
+
+  @@map("users")
+}
+
+model Token {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  refreshToken String   @unique @map("refresh_token")
+  deviceInfo   String?  @map("device_info")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@map("tokens")
+}
+
+model Market {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  address   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  purchases Purchase[]
+
+  @@map("markets")
+}
+
+model Purchase {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  marketId      String        @map("market_id") @db.Uuid
+  purchaseDate  DateTime      @map("purchase_date")
+  totalAmount   Decimal       @map("total_amount") @db.Decimal(10, 2)
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  // Relations
+  user         User          @relation(fields: [userId], references: [id])
+  market       Market        @relation(fields: [marketId], references: [id])
+  items        PurchaseItem[]
+
+  @@map("purchases")
+}
+
+model Category {
+  id          String         @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+
+  // Relations
+  items      PurchaseItem[]
+
+  @@map("categories")
+}
+
+model PurchaseItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  purchaseId   String   @map("purchase_id") @db.Uuid
+  categoryId   String   @map("category_id") @db.Uuid
+  productName  String   @map("product_name")
+  productBrand String?  @map("product_brand")
+  quantity    Decimal  @db.Decimal(10, 3)
+  unit        String
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(10, 2)
+  totalPrice  Decimal  @map("total_price") @db.Decimal(10, 2)
+
+  // Relations
+  purchase    Purchase @relation(fields: [purchaseId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@map("purchase_items")
+}

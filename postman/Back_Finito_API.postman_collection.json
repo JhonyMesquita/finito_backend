@@ -1,0 +1,412 @@
+{
+	"info": {
+		"_postman_id": "finito-api-new",
+		"name": "Back Finito - GraphQL API",
+		"description": "Collection para testar a API Back Finito - NestJS com GraphQL e UUIDs",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "finito-api"
+	},
+	"item": [
+		{
+			"name": "🔐 Autenticação",
+			"item": [
+				{
+					"name": "Criar Usuário",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"mutation CreateUser {\\n    createUser(createUserInput: {\\n      name: \\\"João Silva\\\"\\n      email: \\\"joao@email.com\\\"\\n      password: \\\"123456\\\"\\n    }) {\\n      id\\n      name\\n      email\\n      active\\n      createdAt\\n    }\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Cria um novo usuário no sistema (ID será um UUID)"
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"mutation Login {\\n    login(loginInput: {\\n      email: \\\"joao@email.com\\\"\\n      password: \\\"123456\\\"\\n    }) {\\n      accessToken\\n      refreshToken\\n      user {\\n        id\\n        name\\n        email\\n        active\\n      }\\n    }\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Faz login do usuário e retorna tokens de acesso"
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Extrair tokens da resposta e salvar nas variáveis",
+									"if (pm.response.code === 200) {",
+									"    const response = pm.response.json();",
+									"    if (response.data && response.data.login) {",
+									"        pm.collectionVariables.set('access_token', response.data.login.accessToken);",
+									"        pm.collectionVariables.set('refresh_token', response.data.login.refreshToken);",
+									"        pm.collectionVariables.set('user_id', response.data.login.user.id);",
+									"        console.log('✅ Tokens salvos com sucesso!');",
+									"        console.log('🆔 User ID (UUID):', response.data.login.user.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "Refresh Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"mutation RefreshToken {\\n    refreshToken(refreshTokenInput: {\\n      refreshToken: \\\"{{refresh_token}}\\\"\\n    }) {\\n      accessToken\\n      refreshToken\\n      user {\\n        id\\n        name\\n        email\\n        active\\n      }\\n    }\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Renova o access token usando o refresh token"
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Atualizar tokens após refresh",
+									"if (pm.response.code === 200) {",
+									"    const response = pm.response.json();",
+									"    if (response.data && response.data.refreshToken) {",
+									"        pm.collectionVariables.set('access_token', response.data.refreshToken.accessToken);",
+									"        pm.collectionVariables.set('refresh_token', response.data.refreshToken.refreshToken);",
+									"        console.log('✅ Tokens atualizados com sucesso!');",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"mutation Logout {\\n    logout(refreshToken: \\\"{{refresh_token}}\\\")\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Faz logout do usuário invalidando o refresh token"
+					},
+					"response": []
+				}
+			],
+			"description": "Operações de autenticação e gerenciamento de usuários"
+		},
+		{
+			"name": "👥 Usuários",
+			"item": [
+				{
+					"name": "Listar Todos os Usuários",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"query GetUsers {\\n    users {\\n      id\\n      name\\n      email\\n      active\\n      lastLogin\\n      createdAt\\n      updatedAt\\n    }\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Lista todos os usuários ativos no sistema (IDs são UUIDs)"
+					},
+					"response": []
+				},
+				{
+					"name": "Buscar Usuário por ID (UUID)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"query GetUser {\\n    user(id: \\\"{{user_id}}\\\") {\\n      id\\n      name\\n      email\\n      active\\n      lastLogin\\n      createdAt\\n      updatedAt\\n    }\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Busca um usuário específico pelo UUID"
+					},
+					"response": []
+				},
+				{
+					"name": "Atualizar Usuário",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"mutation UpdateUser {\\n    updateUser(updateUserInput: {\\n      id: \\\"{{user_id}}\\\"\\n      name: \\\"João Silva Atualizado\\\"\\n      email: \\\"joao.novo@email.com\\\"\\n    }) {\\n      id\\n      name\\n      email\\n      active\\n      updatedAt\\n    }\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Atualiza as informações de um usuário existente"
+					},
+					"response": []
+				},
+				{
+					"name": "Remover Usuário (Soft Delete)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"mutation RemoveUser {\\n    removeUser(id: \\\"{{user_id}}\\\") {\\n      id\\n      name\\n      email\\n      active\\n      deletedAt\\n    }\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Remove um usuário (soft delete - não remove fisicamente)"
+					},
+					"response": []
+				}
+			],
+			"description": "Operações CRUD para gerenciamento de usuários (IDs são UUIDs)"
+		},
+		{
+			"name": "🔍 Queries de Teste",
+			"item": [
+				{
+					"name": "Schema Introspection",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"query IntrospectSchema {\\n    __schema {\\n      types {\\n        name\\n        kind\\n        description\\n      }\\n    }\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Consulta o schema GraphQL para ver todos os tipos disponíveis"
+					},
+					"response": []
+				},
+				{
+					"name": "Teste de Conexão",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "apollo-require-preflight",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"query TestConnection {\\n    __typename\\n  }\\n}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/graphql",
+							"host": ["{{base_url}}"],
+							"path": ["graphql"]
+						},
+						"description": "Teste simples para verificar se a API está respondendo"
+					},
+					"response": []
+				}
+			],
+			"description": "Queries úteis para testar e explorar a API"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Script executado antes de cada requisição",
+					"console.log('🚀 Iniciando requisição GraphQL para: ' + pm.request.url);",
+					"console.log('📝 Tipo: GraphQL (POST)');"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Script executado após cada resposta",
+					"console.log('📊 Resposta recebida com status: ' + pm.response.status);",
+					"",
+					"// Verificar se a resposta foi bem-sucedida",
+					"if (pm.response.code === 200) {",
+					"    console.log('✅ Requisição bem-sucedida');",
+					"    ",
+					"    // Verificar se há erros GraphQL na resposta",
+					"    const response = pm.response.json();",
+					"    if (response.errors) {",
+					"        console.error('❌ Erros GraphQL encontrados:', response.errors);",
+									"        pm.test('GraphQL Response has errors', function () {",
+									"            pm.expect(response.errors).to.be.undefined;",
+									"        });",
+									"    } else {",
+									"        console.log('✅ Dados recebidos com sucesso');",
+									"        pm.test('GraphQL Response is successful', function () {",
+									"            pm.expect(response.data).to.not.be.undefined;",
+									"        });",
+									"    }",
+									"} else {",
+									"    console.error('❌ Erro HTTP:', pm.response.status);",
+									"    pm.test('HTTP Status is 200', function () {",
+									"        pm.expect(pm.response.code).to.equal(200);",
+									"    });",
+									"}"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string",
+			"description": "URL base da API"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string",
+			"description": "Token de acesso JWT"
+		},
+		{
+			"key": "refresh_token",
+			"value": "",
+			"type": "string",
+			"description": "Token de refresh"
+		},
+		{
+			"key": "user_id",
+			"value": "",
+			"type": "string",
+			"description": "UUID do usuário logado"
+		}
+	]
+}
